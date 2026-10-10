@@ -14,7 +14,7 @@ dependencies = [
     # Constants are pinned by the DD/contracts: FastAPI 0.141.1, Pydantic v2 (2.13.x line),
     # SQLAlchemy 2.0.x, ocfl-py 2.1.0. Other runtime deps ride the latest line but must be
     # reviewed by build/license/CVE gates before release (see artifacts/designs).
-    "fastapi==0.141.1",
+    "fastapi==0.143.0",
     # ASGI server for the API container (deploy/docker-entrypoint.sh api branch);
     # pinned per deploy/pins/runtime.txt. Was missing from pyproject, so the
     # Dockerfile 'pip install .' image had no uvicorn and the api crashed on boot.
