@@ -4,7 +4,7 @@ name: docs-site
 
 on:
   push:
-    branches: ['internal/main']
+    branches: [main]
     paths: ['docs/**', '.gitea/workflows/docs-site.yml']
   workflow_dispatch:
 
