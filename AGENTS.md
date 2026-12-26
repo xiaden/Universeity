@@ -133,8 +133,9 @@ validated.
 On the Gitea forge, Mana runs the checks declared in `.forge/testing/pre.yaml`:
 `lint-typecheck` (Ruff and strict Mypy), `unit-tests` (no-DB pytest) and
 `full-suite-postgres` (the full suite against a Postgres service from
-`ci/compose.yaml`; it deselects the sandbox `[pid]` limit test, which cannot
-fail as root). Validate the declaration with Mana's `scripts/mana_contract.py`.
+`ci/compose.yaml`). Both test checks deselect
+`test_sandbox_resource_violations_are_bounded[pid]`: it fails as root, where the
+process limit is not enforced. Validate the declaration with Mana's `scripts/mana_contract.py`.
 `.forge/agents.yaml` enables the coding and review agents.
 
 The authoritative hosted matrix is
