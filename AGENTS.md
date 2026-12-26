@@ -130,6 +130,13 @@ changed surface. Conditional Docker, Kubernetes, provider, and live-Hatchet
 checks are honest environment gates: a skip means that surface was not
 validated.
 
+On the Gitea forge, Mana runs the checks declared in `.forge/testing/pre.yaml`:
+`lint-typecheck` (Ruff and strict Mypy), `unit-tests` (no-DB pytest) and
+`full-suite-postgres` (the full suite against a Postgres service from
+`ci/compose.yaml`; it deselects the sandbox `[pid]` limit test, which cannot
+fail as root). Validate the declaration with Mana's `scripts/mana_contract.py`.
+`.forge/agents.yaml` enables the coding and review agents.
+
 The authoritative hosted matrix is
 [`.github/workflows/validation.yml`](.github/workflows/validation.yml). It
 includes Ruff, strict Mypy, unit/no-DB tests, PostgreSQL integration, and the

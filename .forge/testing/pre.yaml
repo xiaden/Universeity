@@ -1,0 +1,67 @@
+schema_version: 1
+kind: checks
+checks:
+  - name: lint-typecheck
+    application: command
+    version: '1'
+    target: {kind: repository, workdir: .}
+    selection:
+      command:
+        - sh
+        - -euc
+        - |
+          pip install --no-cache-dir --user -e ".[dev,worker]"
+          export PATH="$HOME/.local/bin:$PATH"
+          ruff check src tests
+          mypy src
+    stop_on_failure: false
+    required: true
+    publish_results: true
+    when: {paths: ['src/**', 'tests/**', 'pyproject.toml', '.forge/**']}
+    environment:
+      provider: image
+      image: python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
+    timeout_seconds: 1200
+  - name: unit-tests
+    application: command
+    version: '1'
+    target: {kind: repository, workdir: .}
+    selection:
+      command:
+        - sh
+        - -euc
+        - |
+          pip install --no-cache-dir --user -e ".[dev]"
+          export PATH="$HOME/.local/bin:$PATH"
+          pytest -q -m "not postgres" -p no:cacheprovider --junitxml=junit.xml
+      junit: junit.xml
+    stop_on_failure: false
+    required: true
+    publish_results: true
+    when: {paths: ['src/**', 'tests/**', 'migrations/**', 'schemas/**', 'pyproject.toml', '.forge/**']}
+    environment:
+      provider: image
+      image: python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
+    timeout_seconds: 1800
+  - name: full-suite-postgres
+    application: command
+    version: '1'
+    target: {kind: repository, workdir: .}
+    selection:
+      command:
+        - pytest
+        - -q
+        - -p
+        - no:cacheprovider
+        # RLIMIT_NPROC is not enforced for the root user of the Compose runner
+        - --deselect
+        - 'tests/test_adversarial_fixtures.py::test_sandbox_resource_violations_are_bounded[pid]'
+      compose_files: [ci/compose.yaml]
+      services: [db, tests]
+      runner_service: tests
+    stop_on_failure: false
+    required: false
+    publish_results: true
+    when: {paths: ['src/**', 'tests/**', 'migrations/**', 'schemas/**', 'deploy/**', 'ci/**', 'pyproject.toml', '.forge/**']}
+    environment: {provider: mana-compose-runner}
+    timeout_seconds: 2400
