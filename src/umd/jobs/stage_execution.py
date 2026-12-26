@@ -392,9 +392,10 @@ class DurableStageExecutor:
 
     def _existing_run(self, key: str) -> str | None:
         with self._engine.connect() as conn:
-            return conn.execute(
+            status: str | None = conn.execute(
                 sa.select(_run_t.c.status).where(_run_t.c.idempotency_key == key)
             ).scalar()
+            return status
 
     def _replayed_complete(self, claim: StageRunClaim, manifest: StageManifest) -> StageRunRecord:
         """Return a replay of an already-complete run, carrying its committed refs.
