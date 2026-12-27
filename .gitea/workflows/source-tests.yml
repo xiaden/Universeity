@@ -1,0 +1,72 @@
+# Universeity's own tests for exactly one commit. Mana's GitHub publisher starts this for each commit on
+# main, and nothing goes to GitHub until it is green: the result of this run is the answer.
+# Same checks as .forge/testing/pre.yaml.
+name: source-tests
+run-name: "Universeity ${{ inputs.sha }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full id of the commit to test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-tests-${{ inputs.sha }}
+  cancel-in-progress: true
+
+env:
+  ASKED: ${{ inputs.sha }}
+  SOURCE: ${{ gitea.server_url }}/${{ gitea.repository }}.git
+
+jobs:
+  lint-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: python:3.13-bookworm@sha256:13fd93ea124518ab0c504b2eabd13e11d22706a958c82c0091b0399f22c2f82f
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - &checkout
+        name: Check out exactly that commit
+        run: |
+          if ! printf '%s' "$ASKED" | grep -qxE '[0-9a-f]{40}'; then echo "Not a full commit id."; exit 1; fi
+          git init -q src && cd src
+          git fetch -q --depth 1 "$SOURCE" "$ASKED"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ASKED"
+      - working-directory: src
+        run: pip install --no-cache-dir -e ".[dev,worker]"
+      - working-directory: src
+        run: ruff check src tests
+      - working-directory: src
+        run: mypy src
+      # Root ignores the process limit this one test needs.
+      - working-directory: src
+        run: >-
+          pytest -q -m "not postgres" -p no:cacheprovider
+          --deselect 'tests/test_adversarial_fixtures.py::test_sandbox_resource_violations_are_bounded[pid]'
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      COMPOSE_PROJECT_NAME: umd-source-tests-${{ gitea.run_id }}
+    steps:
+      - *checkout
+      - name: Full suite with Postgres
+        working-directory: src
+        run: |
+          docker compose -f ci/compose.yaml up -d --build --wait
+          docker compose -f ci/compose.yaml exec -T tests pytest -q -p no:cacheprovider \
+            --deselect 'tests/test_adversarial_fixtures.py::test_sandbox_resource_violations_are_bounded[pid]'
+      - name: Remove the containers
+        if: always()
+        working-directory: src
+        run: docker compose -f ci/compose.yaml down -v --rmi local --remove-orphans
