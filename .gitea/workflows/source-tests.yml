@@ -58,6 +58,10 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: umd-source-tests-${{ gitea.run_id }}
+      # Build arguments of ci/tests.Dockerfile; no proxy here.
+      APT_PROXY: ''
+      PYPI_INDEX_URL: https://pypi.org/simple
+      PYPI_TRUSTED_HOST: pypi.org
     steps:
       - *checkout
       - name: Full suite with Postgres
